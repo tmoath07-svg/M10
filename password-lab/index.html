@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'"><title>WIFI LAB | Password Test</title><style>
+*{box-sizing:border-box}body{margin:0;background:#0b1320;color:#eaf3fb;font:16px system-ui,sans-serif;line-height:1.7}main{max-width:620px;margin:auto;padding:24px 16px 48px}h1{font-size:32px;line-height:1.2;margin:12px 0}h2{font-size:20px;margin:0 0 12px}.tag{color:#51e1bb;font-size:12px;letter-spacing:2px}section{background:#131e2d;border:1px solid #2a3b4d;border-radius:18px;padding:20px;margin:18px 0}p{color:#b4c2d2;margin:8px 0 14px}label{display:block;margin:10px 0 5px}input,button{font:inherit;border-radius:12px;padding:13px;width:100%}input{background:#0b1320;border:1px solid #45556a;color:white;text-align:center;direction:ltr}button{border:0;background:#51e1bb;color:#072920;font-weight:bold;margin-top:10px;cursor:pointer}button.secondary{background:#25364a;color:#edf6ff}button:disabled{opacity:.5}small{display:block;color:#a7b8c9}.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0}.stat{background:#0b1320;border-radius:12px;padding:12px;min-width:0}.stat b{display:block;font-size:21px;overflow-wrap:anywhere;direction:ltr}.stat span{font-size:12px;color:#a7b8c9}progress{width:100%;accent-color:#51e1bb}#result,#advice{color:#51e1bb;overflow-wrap:anywhere}footer{color:#9dacc0;font-size:13px}
+</style></head><body><main><div class="tag">WIFI LAB / LOCAL SECURITY</div><h1>مختبر قوة كلمات المرور</h1><p>تجربة تعليمية محلية، بدون تسجيل دخول أو اتصال بالراوتر أو إرسال المدخلات.</p>
+<section><h2>01 — تجربة التخمين</h2><p>رمز تجريبي من ثلاثة أرقام فقط. لا تستخدم رمزًا حقيقيًا. يقارن المختبر التخمينات محليًا مع الرمز التجريبي ويحسب المحاولات الفعلية.</p><label for="pin">رمز تجريبي (000 إلى 999)</label><input id="pin" type="password" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="•••"><button id="random" class="secondary">اختيار رمز تجريبي عشوائي</button><button id="run">ابدأ التجربة</button><div class="stats"><div class="stat"><span>المحاولات</span><b id="attempts">—</b></div><div class="stat"><span>المحاولات الخاطئة</span><b id="wrong">—</b></div><div class="stat"><span>الزمن (مللي ثانية)</span><b id="elapsed">—</b></div><div class="stat"><span>الرمز المكتشف</span><b id="found">—</b></div></div><progress id="bar" value="0" max="1000"></progress><p id="result" role="status" aria-live="polite"></p></section>
+<section><h2>02 — تقييم كلمة مرور مشابهة</h2><p>اكتب مثالًا مشابهًا لكلمة مرورك، وليس كلمة مرورك الحقيقية. التقييم فوري وتقريبي، ولا يحاول استعادة الكلمة أو اختبار الشبكة.</p><label for="sample">كلمة مرور تجريبية</label><input id="sample" type="password" maxlength="128" autocomplete="off" autocapitalize="off" spellcheck="false"><progress id="strength" value="0" max="4"></progress><p id="advice" role="status" aria-live="polite">بانتظار الإدخال</p><small id="details"></small><button id="clear" class="secondary">مسح المدخلات والنتائج</button></section><footer>لا توجد مكتبات أو طلبات شبكة أو تخزين محلي. النتائج التجريبية ليست قياسًا لسرعة اختراق WPA2/WPA3 ولا ضمانًا لقوة الحماية.</footer></main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+let generated=null;
+el('pin').addEventListener('input',()=>{generated=null;});
+el('random').onclick=()=>{generated=String(crypto.getRandomValues(new Uint32Array(1))[0]%1000).padStart(3,'0');el('pin').value='';el('result').textContent='تم اختيار رمز تجريبي مخفي.';};
+el('run').onclick=()=>{
+const secret=generated??el('pin').value;
+if(!/^[0-9]{3}$/.test(secret)){el('result').textContent='أدخل ثلاثة أرقام تجريبية فقط أو اختر رمزًا عشوائيًا.';return;}
+el('pin').value='';generated=null;
+const matches=guess=>guess===secret;
+const t=performance.now();let attempts=0,found='';
+for(let i=0;i<1000;i++){const guess=String(i).padStart(3,'0');attempts++;if(matches(guess)){found=guess;break;}}
+const ms=performance.now()-t;
+el('attempts').textContent=String(attempts);
+el('wrong').textContent=String(attempts-1);
+el('elapsed').textContent=ms.toFixed(3);
+el('found').textContent=found;
+el('bar').value=attempts;
+el('result').textContent='انتهت التجربة المحلية. لا تُجرى أي محاولة على شبكة حقيقية.';
+};
+el('sample').addEventListener('input',()=>{
+const s=el('sample').value;const n=Array.from(s).length;
+const types=[/[a-z]/.test(s),/[A-Z]/.test(s),/[0-9]/.test(s),/[^a-zA-Z0-9]/.test(s)].filter(Boolean).length;
+const common=/^(password|qwerty|123456|admin|letmein|000000)/i.test(s)||/^(.)\1+$/.test(s)||/^(0123456789|1234567890)/.test(s);
+let score=n===0?0:n<8?1:n<12?2:n<16?3:4;
+if(common||types===1&&n<16)score=Math.min(score,1);
+el('strength').value=score;
+el('advice').textContent=['بانتظار الإدخال','ضعيفة وفق المؤشرات البسيطة','تحتاج تحسينًا','جيدة مبدئيًا','طويلة — تقييم أولي جيد'][score];
+el('details').textContent=n?'الطول: '+n+' • تنوع مجموعات الرموز: '+types+' • الأنماط الواضحة: '+(common?'موجودة':'لم تُرصد')+' — لا يشمل الفحص جميع الكلمات الشائعة.':'';
+});
+el('clear').onclick=()=>{generated=null;el('pin').value='';el('sample').value='';el('sample').dispatchEvent(new Event('input'));for(const id of ['attempts','wrong','elapsed','found'])el(id).textContent='—';el('bar').value=0;el('result').textContent='';};
+</script></body></html>
